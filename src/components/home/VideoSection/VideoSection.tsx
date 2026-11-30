@@ -58,12 +58,15 @@ export default function VideoSection({ videos, showCalculator = false }: VideoSe
   const togglePlay = () => {
     const video = videoRef.current;
     if (!video) return;
+    // isPlaying follows the video's own play/pause events, so a play() the browser
+    // rejects (autoplay policy, load failure) does not leave the UI stuck in "playing".
     if (video.paused) {
-      video.play();
-      setIsPlaying(true);
+      setDropdownOpen(false);
+      video.play().catch((err) => {
+        console.warn('[VideoSection] Video playback failed:', err);
+      });
     } else {
       video.pause();
-      setIsPlaying(false);
     }
   };
 
@@ -80,7 +83,10 @@ export default function VideoSection({ videos, showCalculator = false }: VideoSe
                 poster={activeLanguage.poster}
                 className="vs-video-el"
                 playsInline
+                preload="metadata"
                 onClick={togglePlay}
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
                 onEnded={() => setIsPlaying(false)}
               >
                 <source src={activeLanguage.video} type="video/mp4" />
@@ -113,7 +119,7 @@ export default function VideoSection({ videos, showCalculator = false }: VideoSe
               )}
             </button>
 
-            <div className="vs-lang-bar">
+            <div className={`vs-lang-bar ${isPlaying ? 'vs-lang-bar-hidden' : ''}`} aria-hidden={isPlaying}>
               {visibleLanguages.map((lang) => (
                 <button
                   key={lang.code}

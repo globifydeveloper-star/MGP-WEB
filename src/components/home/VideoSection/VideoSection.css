@@ -116,6 +116,14 @@
   padding: 0.35rem 0.5rem;
   max-width: 90%;
   z-index: 4;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+/* Hidden while the video plays; it comes back on pause or when the video ends */
+.vs-lang-bar-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .vs-lang-btn {
