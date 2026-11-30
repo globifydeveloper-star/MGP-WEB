@@ -33,26 +33,40 @@ function readGoogTransCookie(): string {
   return target && target.trim() ? target.trim() : 'en';
 }
 
+/**
+ * Every domain a googtrans cookie can live on for this host. Google Translate writes its own
+ * copy on parent domains too (e.g. `.example.com` for `www.mgp.example.com`); a copy left
+ * there survives a reload and Google re-applies the old language from it.
+ * For `www.mgp.example.com` → ['www.mgp.example.com', 'mgp.example.com', 'example.com'].
+ */
+function cookieDomainsForHost(host: string): string[] {
+  const isIp = /^\d+\.\d+\.\d+\.\d+$/.test(host) || host.includes(':');
+  if (isIp || !host.includes('.')) return [];
+  const parts = host.split('.');
+  const domains: string[] = [];
+  for (let i = 0; i < parts.length - 1; i++) domains.push(parts.slice(i).join('.'));
+  return domains;
+}
+
 function setGoogTransCookie(langCode: string) {
   if (typeof document === 'undefined') return;
-  const host = window.location.hostname;
-  const isLocal = host === 'localhost' || host === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(host);
-  const rootDomain = !isLocal ? host.replace(/^www\./i, '') : '';
+  const domains = cookieDomainsForHost(window.location.hostname);
 
   if (!langCode || langCode === 'en') {
-    document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-    if (rootDomain) {
-      document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${rootDomain};`;
-      document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${host};`;
+    const expired = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/';
+    document.cookie = expired; // host-only copy
+    for (const d of domains) {
+      document.cookie = `${expired}; domain=${d}`;
+      document.cookie = `${expired}; domain=.${d}`;
     }
     return;
   }
 
-  const value = `/en/${langCode}`;
-  document.cookie = `googtrans=${value}; path=/; SameSite=Lax`;
-  if (rootDomain) {
-    document.cookie = `googtrans=${value}; path=/; domain=.${rootDomain}; SameSite=Lax`;
-  }
+  // Write the same value on every level so no stale copy can win when Google reads the cookie.
+  // The browser silently rejects public suffixes (e.g. `.co.in`), so trying them is harmless.
+  const value = `googtrans=/en/${langCode}; path=/; SameSite=Lax`;
+  document.cookie = value;
+  for (const d of domains) document.cookie = `${value}; domain=.${d}`;
 }
 
 const COMBO_READY_TIMEOUT_MS = 5000;
