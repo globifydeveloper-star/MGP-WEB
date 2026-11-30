@@ -55,6 +55,49 @@ function setGoogTransCookie(langCode: string) {
   }
 }
 
+const COMBO_READY_TIMEOUT_MS = 5000;
+const TRANSLATE_VERIFY_DELAY_MS = 2500;
+let pendingApply: number | null = null;
+
+/**
+ * Drives Google's hidden .goog-te-combo to the target language.
+ * The combo can be in the DOM before Google has filled in its <option>s (e.g. right after
+ * a reload), and setting .value to a missing option silently leaves it empty, so we wait
+ * until the target option exists. If the widget never becomes ready or the page does not
+ * end up translated, reload: the googtrans cookie is already set, so Google applies it on load.
+ */
+function applyGoogleTranslation(langCode: string) {
+  if (pendingApply !== null) window.clearInterval(pendingApply);
+  const startedAt = Date.now();
+
+  const tryApply = () => {
+    const combo = document.querySelector<HTMLSelectElement>('.goog-te-combo');
+    const hasOption = !!combo && Array.from(combo.options).some((o) => o.value === langCode);
+
+    if (!combo || !hasOption) {
+      if (Date.now() - startedAt > COMBO_READY_TIMEOUT_MS) {
+        if (pendingApply !== null) window.clearInterval(pendingApply);
+        pendingApply = null;
+        window.location.reload();
+      }
+      return;
+    }
+
+    if (pendingApply !== null) window.clearInterval(pendingApply);
+    pendingApply = null;
+    combo.value = langCode;
+    combo.dispatchEvent(new Event('change', { bubbles: true }));
+
+    window.setTimeout(() => {
+      if (readGoogTransCookie() !== langCode) return; // user picked something else meanwhile
+      if (document.documentElement.lang !== langCode) window.location.reload();
+    }, TRANSLATE_VERIFY_DELAY_MS);
+  };
+
+  pendingApply = window.setInterval(tryApply, 150);
+  tryApply();
+}
+
 function subscribeToLangChange(callback: () => void) {
   window.addEventListener('mgp-lang-change', callback);
   return () => window.removeEventListener('mgp-lang-change', callback);
@@ -76,13 +119,7 @@ export default function LanguageSelector({ variant = 'navbar' }: LanguageSelecto
       return;
     }
 
-    const combo = document.querySelector<HTMLSelectElement>('.goog-te-combo');
-    if (combo) {
-      combo.value = selected;
-      combo.dispatchEvent(new Event('change', { bubbles: true }));
-    } else {
-      window.location.reload();
-    }
+    applyGoogleTranslation(selected);
   };
 
   const activeOption = SUPPORTED_LANGUAGES.find((l) => l.code === currentLang);
