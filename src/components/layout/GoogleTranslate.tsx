@@ -75,7 +75,7 @@ export default function GoogleTranslate({ nonce }: GoogleTranslateProps) {
                   new window.google.translate.TranslateElement(
                     {
                       pageLanguage: 'en',
-                      includedLanguages: 'en,hi,te,ml,kn,ta,bn,or,gu',
+                      includedLanguages: 'en,hi,te,ml,kn,ta,bn,or,gu,mr',
                       autoDisplay: false
                     },
                     'google_translate_element'

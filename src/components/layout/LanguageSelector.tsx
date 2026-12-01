@@ -22,6 +22,7 @@ const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: 'bn', label: 'Bengali' },
   { code: 'or', label: 'Odiya' },
   { code: 'gu', label: 'Gujarati' },
+  { code: 'mr', label: 'Marathi' },
 ];
 
 function readGoogTransCookie(): string {
