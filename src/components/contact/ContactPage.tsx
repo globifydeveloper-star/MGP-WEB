@@ -28,7 +28,7 @@ const SERVICES = [
 const REGISTERED_OFFICE = {
   name: 'MUTHOOT GOLD POINT',
   address: 'Muthoot Exim Private Limited, 40/7384 Muthoot Towers, M.G. Road, Ernakulam, Kerala - 682035',
-  phone1: '1800 102 1616',
+  phone1: '0484-4161635',
   phone2: '0484 2351494',
   email: 'info@muthootexim.com',
   mapEmbedUrl: 'https://maps.google.com/maps?q=Muthoot%20Gold%20Point,%20AVS%20Building,%20MG%20Road,%20Ernakulam,%20Kerala%20682035&t=&z=16&ie=UTF8&iwloc=&output=embed',

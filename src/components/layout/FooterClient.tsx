@@ -216,10 +216,10 @@ export default function FooterClient({ footerSettings }: FooterClientProps) {
 
           {/* Col 1: Toll Free */}
           <div className="footer-col bottom-col-toll-free">
-            <h4 className="bottom-col-title">{footerSettings?.tollFreeHeading || 'Our Toll Free Number'}</h4>
+            <h4 className="bottom-col-title">{footerSettings?.tollFreeHeading || 'Get In Touch With Us'}</h4>
             <p className="toll-free-desc">{footerSettings?.tollFreeDescription || 'Call our toll-free number and talk to a customer care representative.'}</p>
-            <a href={`tel:${(footerSettings?.tollFreeNumber || '1800 102 1616').replace(/\s+/g, '')}`} className="toll-free-number" style={{ textDecoration: 'none' }}>
-              {footerSettings?.tollFreeNumber || '1800 102 1616'}
+            <a href={`tel:${(footerSettings?.tollFreeNumber || '0484-4161635').replace(/\s+/g, '')}`} className="toll-free-number" style={{ textDecoration: 'none' }}>
+              {footerSettings?.tollFreeNumber || '0484-4161635'}
             </a>
           </div>
 

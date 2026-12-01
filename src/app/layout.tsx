@@ -75,7 +75,7 @@ const organizationJsonLd = {
       logo: 'https://www.muthootgoldpoint.com/images/home/mgp-logo.png',
       contactPoint: {
         '@type': 'ContactPoint',
-        telephone: '+91-1800-102-1616',
+        telephone: '+91-484-4161635',
         contactType: 'customer service',
         areaServed: 'IN',
         availableLanguage: ['English', 'Hindi', 'Tamil', 'Telugu', 'Kannada', 'Malayalam'],
@@ -93,7 +93,7 @@ const organizationJsonLd = {
       name: 'Muthoot Gold Point',
       image: 'https://www.muthootgoldpoint.com/images/home/mgp-logo.png',
       url: 'https://www.muthootgoldpoint.com',
-      telephone: '1800 102 1616',
+      telephone: '+91-484-4161635',
       priceRange: '₹₹₹',
       address: {
         '@type': 'PostalAddress',

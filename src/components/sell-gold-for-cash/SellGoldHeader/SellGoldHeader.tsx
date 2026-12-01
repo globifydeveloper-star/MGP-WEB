@@ -9,7 +9,7 @@ interface SellGoldHeaderProps {
 }
 
 export default function SellGoldHeader({ phone }: SellGoldHeaderProps) {
-  const displayPhone = phone || '1800 102 1616';
+  const displayPhone = phone || '0484-4161635';
   const telHref = `tel:${displayPhone.replace(/[^\d+]/g, '')}`;
 
   return (
