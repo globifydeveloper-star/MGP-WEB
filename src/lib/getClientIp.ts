@@ -20,8 +20,13 @@ export const getClientIp = (
   if (process.env.TRUST_CLOUDFRONT_VIEWER_HEADER === 'true') {
     const cfHeader = getHeader('cloudfront-viewer-address');
     if (cfHeader) {
-      const ip = cfHeader.split(':')[0];
-      if (ip) return ip.trim();
+      // Format is "<ip>:<port>". IPv6 addresses contain colons too, so strip only the
+      // trailing port; splitting on the first ':' would collapse every IPv6 viewer on a
+      // network (e.g. all Jio users -> "2409") into one rate-limit bucket.
+      const trimmed = cfHeader.trim();
+      const sep = trimmed.lastIndexOf(':');
+      const ip = (sep > 0 ? trimmed.slice(0, sep) : trimmed).replace(/^\[|\]$/g, '');
+      if (ip) return ip;
     }
   }
 
