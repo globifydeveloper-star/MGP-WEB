@@ -1,6 +1,7 @@
 import 'server-only';
 import { resolveAuthToken } from './authService';
 import { requireEnv } from './env.server';
+import savedBranches from '@/data/branchFallback.json';
 
 // Cache tag on the branch list fetch; /api/revalidate-branches clears it on demand.
 export const BRANCH_MASTER_CACHE_TAG = 'branch-master';
@@ -113,11 +114,33 @@ export async function fetchAllBranchDetails(): Promise<BranchMasterDetail[]> {
   }
 }
 
+// Last list the API returned in this server process; used if a later fetch fails.
+let lastGoodBranches: BranchMasterDetail[] | null = null;
+
+// Branch list saved in the repo (scripts/snapshot-branches.mjs refreshes it); used when the API is
+// down and this process has no earlier copy, e.g. right after a deploy or restart.
+function getSavedBranches(): BranchMasterDetail[] {
+  return ((savedBranches as { branches?: BranchMasterDetail[] }).branches ?? []).map((b) => ({ ...b }));
+}
+
+// Live API first; if it fails or returns nothing, the last good copy, then the saved file.
+async function getBranchDetailsWithFallback(): Promise<BranchMasterDetail[]> {
+  const live = (await fetchAllBranchDetails()).filter((d) => !!d.state);
+  if (live.length > 0) {
+    lastGoodBranches = live;
+    return live;
+  }
+  if (lastGoodBranches) {
+    console.warn('[BranchMaster] API returned no branches; using the last list fetched by this server');
+    return lastGoodBranches;
+  }
+  console.warn('[BranchMaster] API returned no branches; using src/data/branchFallback.json');
+  return getSavedBranches().filter((d) => !!d.state);
+}
+
 export async function getDailyCachedBranchMasterData(): Promise<BranchMasterAllData | null> {
   try {
-    const details = await fetchAllBranchDetails();
-    
-    const validDetails = details.filter(d => !!d.state);
+    const validDetails = await getBranchDetailsWithFallback();
 
     if (validDetails.length === 0) {
       return null;
