@@ -55,9 +55,9 @@ const GOLD_RATE_PAGES = [
   'gold-rate-price-vizag', 'gold-rate-today-andhra-pradesh', 'gold-rate-today-madhya-pradesh',
 ];
 export const CITY_LANDING_REDIRECTS: Record<string, string> = {
-  ...Object.fromEntries(SELL_GOLD_CITIES.map((city) => [`/buyers-sell-gold-cash-${city}`, '/sell-gold-for-cash'])),
+  ...Object.fromEntries(SELL_GOLD_CITIES.map((city) => [`/buyers-sell-gold-cash-${city}`, '/'])),
   ...Object.fromEntries(GOLD_RATE_PAGES.map((slug) => [`/${slug}`, '/gold-rate'])),
-  '/sell-gold-at-doorstep-bangalore': '/sell-gold-for-cash',
+  '/sell-gold-at-doorstep-bangalore': '/',
 };
 
 // The old site also had translated copies of the city pages (/hi/buyers-sell-gold-cash-pune).
