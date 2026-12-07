@@ -2,7 +2,21 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { resolveLegacyRedirect } from '@/lib/legacyRedirects';
 
+// Old per-branch pages (branches.muthootgoldpoint.com/gold-loan-<area>-<id>/...) were a separate
+// site. Once that subdomain's DNS points here, every URL on it goes to the branch locator.
+const LEGACY_BRANCHES_HOST = 'branches.muthootgoldpoint.com';
+const BRANCH_LOCATOR_URL = 'https://www.muthootgoldpoint.com/#branches';
+
 export function proxy(request: NextRequest) {
+  const host = (request.headers.get('x-forwarded-host') || request.headers.get('host') || '')
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, '');
+  if (host === LEGACY_BRANCHES_HOST) {
+    return NextResponse.redirect(BRANCH_LOCATOR_URL, 308);
+  }
+
   // Trailing slashes and legacy URLs are resolved here in a single hop
   // (next.config sets skipTrailingSlashRedirect so Next doesn't add its own hop first).
   const { pathname } = request.nextUrl;

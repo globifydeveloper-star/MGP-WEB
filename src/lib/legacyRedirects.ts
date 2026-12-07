@@ -40,6 +40,30 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
     '/blog/unlocking-th-valu-of-your-gold-j-w-lry-s-lling-gold-in-thane',
 };
 
+// Old WordPress city landing pages, which have no city page on the new site yet.
+// To give a city its own page, create it in Strapi with the same slug and REMOVE its line
+// here, or this redirect will hide the new page.
+const SELL_GOLD_CITIES = [
+  'ahmedabad', 'andhra-pradesh', 'bengaluru', 'chennai', 'coimbatore', 'delhi', 'hubli',
+  'hyderabad', 'indore', 'karnataka', 'kerala', 'kolkata', 'madhya-pradesh', 'madurai',
+  'maharashtra', 'mumbai', 'noida', 'pune', 'rajahmundry', 'tamil-nadu', 'telangana',
+  'thane1', 'vijayawada', 'vizag',
+];
+const GOLD_RATE_PAGES = [
+  'gold-rate-price-ahmedabad', 'gold-rate-price-bangalore', 'gold-rate-price-coimbatore',
+  'gold-rate-price-indore', 'gold-rate-price-trichy', 'gold-rate-price-vijayawada',
+  'gold-rate-price-vizag', 'gold-rate-today-andhra-pradesh', 'gold-rate-today-madhya-pradesh',
+];
+export const CITY_LANDING_REDIRECTS: Record<string, string> = {
+  ...Object.fromEntries(SELL_GOLD_CITIES.map((city) => [`/buyers-sell-gold-cash-${city}`, '/sell-gold-for-cash'])),
+  ...Object.fromEntries(GOLD_RATE_PAGES.map((slug) => [`/${slug}`, '/gold-rate'])),
+  '/sell-gold-at-doorstep-bangalore': '/sell-gold-for-cash',
+};
+
+// The old site also had translated copies of the city pages (/hi/buyers-sell-gold-cash-pune).
+// The new site is English-only, so they go to the same English page.
+const OLD_LANGUAGE_PREFIX = /^\/(bn|hi|kn|ml|ta|te)(?=\/)/;
+
 // Prefix rules for whole sections that no longer exist as separate pages.
 const LEGACY_PREFIX_REDIRECTS: Array<[prefix: string, destination: string]> = [
   ['/blog/tag/', '/blog'], // WordPress tag archives
@@ -57,6 +81,9 @@ export function resolveLegacyRedirect(pathname: string): string | null {
   }
   const exact = LEGACY_REDIRECTS[decoded] ?? LEGACY_REDIRECTS[pathname];
   if (exact) return exact;
+
+  const city = CITY_LANDING_REDIRECTS[pathname.replace(OLD_LANGUAGE_PREFIX, '')];
+  if (city) return city;
 
   for (const [prefix, destination] of LEGACY_PREFIX_REDIRECTS) {
     if (pathname.startsWith(prefix)) return destination;
