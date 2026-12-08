@@ -315,10 +315,13 @@ const GENERIC_APPLICATION_ERROR = 'We could not submit your application. Please 
 const GENERIC_FORM_ERROR = 'We could not submit your request. Please try again.';
 // Strapi's requireVerifiedOtp rejects missing/expired/consumed OTPs with 403 and this message.
 const OTP_REQUIRED_MESSAGE = 'Please verify your phone number again.';
+// Strapi returns this (HTTP 409) when the phone already has a lead today: the CRM takes one per phone per day.
+const ALREADY_SUBMITTED_TODAY_MESSAGE = "We've already received your request today. Our team will call you shortly.";
 
 // Strapi validation messages written for end users; anything else is replaced by a generic message.
 const USER_FACING_STRAPI_ERRORS = new Set([
   OTP_REQUIRED_MESSAGE,
+  ALREADY_SUBMITTED_TODAY_MESSAGE,
   'Please enter a valid 10-digit mobile number.',
   'Please upload a PDF, DOC, or DOCX file under 5 MB.',
   'Could not read the uploaded file. Please try again.',
