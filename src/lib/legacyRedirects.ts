@@ -25,6 +25,9 @@ export const LEGACY_REDIRECTS: Record<string, string> = {
   '/sell-gold': '/sell-gold-for-cash',
   '/sell-gold.php': '/sell-gold-for-cash',
   '/sell-gold.html': '/sell-gold-for-cash',
+  // Google Ads display path (www.muthootgoldpoint.com/sell/gold); keep it working in case
+  // it is also used as a Final URL. Two segments, so no Strapi [slug] page can collide.
+  '/sell/gold': '/sell-gold-for-cash',
 
   // Branches live on the homepage
   '/branches': '/#branches',
