@@ -654,12 +654,46 @@ function getMediaUrl(media: StrapiAny): string | undefined {
   return flat?.url ? resolveMediaUrl(flat.url) : undefined;
 }
 
-export const getHomepageData = cache(async function getHomepageData(): Promise<HomepageData | null> {
-  const data = await fetchStrapi<StrapiAny>(
+// Strapi signs private S3 media links afresh on every response (valid 15 min). A new link each request
+// means a new key for the Next image optimizer, which then re-downloads and re-encodes the image for every
+// visitor. Reusing one Strapi response for 10 minutes keeps the links stable (and still unexpired) so the
+// optimizer's cache is hit. The root layout's force-dynamic overrides fetch caching, so this lives in memory.
+const SIGNED_MEDIA_TTL_MS = 10 * 60 * 1000;
+
+function reuseForSignedMediaTtl<T>(load: () => Promise<T | null>): () => Promise<T | null> {
+  let entry: { value: T; expiresAt: number } | null = null;
+  let inFlight: Promise<T | null> | null = null;
+  return () => {
+    if (entry && entry.expiresAt > Date.now()) return Promise.resolve(entry.value);
+    if (!inFlight) {
+      inFlight = load()
+        .then((value) => {
+          // Failures (null) are not kept, so the next request tries Strapi again.
+          if (value !== null) entry = { value, expiresAt: Date.now() + SIGNED_MEDIA_TTL_MS };
+          return value;
+        })
+        .finally(() => {
+          inFlight = null;
+        });
+    }
+    return inFlight;
+  };
+}
+
+const loadHomepage = reuseForSignedMediaTtl(() =>
+  fetchStrapi<StrapiAny>(
     '/api/homepage?populate[heroFirstSlideImage]=true&populate[processSectionImage]=true&populate[vanImage]=true&populate[ogImage]=true&populate[homeVideos][populate]=*&populate[vanFeatures][populate]=*',
     { cache: 'no-store' },
     'getHomepageData'
-  );
+  )
+);
+
+const loadHeroSlides = reuseForSignedMediaTtl(() =>
+  fetchStrapi<StrapiAny[]>('/api/hero-slides?populate=*&sort=order:asc', { cache: 'no-store' }, 'getHeroSlides')
+);
+
+export const getHomepageData = cache(async function getHomepageData(): Promise<HomepageData | null> {
+  const data = await loadHomepage();
   if (!data) return null;
   const flat = unwrap<StrapiAny>(data);
   return {
@@ -758,11 +792,7 @@ export const getGlobalStats = cache(async function getGlobalStats(): Promise<Glo
 });
 
 export const getHeroSlides = cache(async function getHeroSlides(): Promise<HeroSlide[]> {
-  const data = await fetchStrapi<StrapiAny[]>(
-    '/api/hero-slides?populate=*&sort=order:asc',
-    { cache: 'no-store' },
-    'getHeroSlides'
-  );
+  const data = await loadHeroSlides();
   const arr = Array.isArray(data) ? data : [];
   return arr.map((entry: StrapiAny) => {
     const flat = unwrap<StrapiAny>(entry);
