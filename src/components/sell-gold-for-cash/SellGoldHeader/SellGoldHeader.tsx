@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import logoImg from '@/assets/images/gp-logo.png';
+import logoImg from '@/assets/images/logo.png';
 import LanguageSelector from '@/components/layout/LanguageSelector';
 import './SellGoldHeader.css';
 
@@ -22,7 +22,7 @@ export default function SellGoldHeader({ phone }: SellGoldHeaderProps) {
         </div>
 
         <div className="sgh-actions">
-          <LanguageSelector variant="light" />
+          <LanguageSelector variant="navbar" />
           <a href={telHref} className="sgh-phone notranslate" translate="no">
             <svg viewBox="0 0 24 24" aria-hidden="true" className="sgh-phone-icon">
               <path
