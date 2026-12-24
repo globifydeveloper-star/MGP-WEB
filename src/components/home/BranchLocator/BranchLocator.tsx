@@ -66,6 +66,19 @@ const LocateIcon = () => (
   </svg>
 );
 
+const NEAREST_BRANCH_COUNT = 5;
+// Above this the browser is guessing from the network (common on desktops) and can be in the wrong city
+const COARSE_ACCURACY_METRES = 5000;
+
+// Straight-line distance (haversine)
+function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const h =
+    Math.sin(rad(b.lat - a.lat) / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
 export interface BranchLocatorProps {
   heading?: string;
   highlight?: string;
@@ -84,7 +97,7 @@ function BranchLocatorInner({
   const [showAllStates, setShowAllStates] = useState(false);
   const [selectedBranchId, setSelectedBranchId] = useState<string | null>(null);
   const [isLocating, setIsLocating] = useState(false);
-  const [nearCoords, setNearCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [nearCoords, setNearCoords] = useState<{ lat: number; lng: number; accuracy: number } | null>(null);
   const [deepLinkedState, setDeepLinkedState] = useState<{ param: string; match: string | null } | null>(null);
 
   const { states: apiStates, branchesByState, loading: branchesLoading } = useBranchMaster();
@@ -189,30 +202,51 @@ function formatBranchMapQuery(branch: {
     return stateSummaries.flatMap((s) => s.branches);
   }, [stateSummaries]);
 
-  // The Branch Master API has no coordinates, so "Near Me" centres the map on
-  // the visitor's own location instead of picking a branch from the list
+  // "Near Me" lists the branches closest to the visitor and pins the nearest one on the map
   const handleLocateMe = () => {
     if (!navigator.geolocation) {
       alert('Geolocation is not supported by your browser');
       return;
     }
     setIsLocating(true);
+    const onSuccess = (position: GeolocationPosition) => {
+      const { latitude, longitude, accuracy } = position.coords;
+      setQuery('');
+      setSelectedState(null);
+      setSelectedBranchId(null);
+      setNearCoords({ lat: latitude, lng: longitude, accuracy });
+      setIsLocating(false);
+    };
+    const onFailure = (error: GeolocationPositionError) => {
+      console.error('Error getting location', error);
+      alert('Unable to retrieve your location. Please ensure location permissions are granted.');
+      setIsLocating(false);
+    };
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setQuery('');
-        setSelectedState(null);
-        setSelectedBranchId(null);
-        setNearCoords({ lat: position.coords.latitude, lng: position.coords.longitude });
-        setIsLocating(false);
-      },
+      onSuccess,
       (error) => {
-        console.error('Error getting location', error);
-        alert('Unable to retrieve your location. Please ensure location permissions are granted.');
-        setIsLocating(false);
+        if (error.code === error.PERMISSION_DENIED) {
+          onFailure(error);
+          return;
+        }
+        // No precise fix (e.g. GPS indoors): accept an approximate one
+        navigator.geolocation.getCurrentPosition(onSuccess, onFailure, { timeout: 10000 });
       },
-      { timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
   };
+
+  const nearestBranches = useMemo(() => {
+    if (!nearCoords) return [];
+    return allBranches
+      .flatMap((branch) =>
+        branch.lat != null && branch.lng != null
+          ? [{ branch, km: distanceKm(nearCoords, { lat: branch.lat, lng: branch.lng }) }]
+          : []
+      )
+      .sort((a, b) => a.km - b.km)
+      .slice(0, NEAREST_BRANCH_COUNT);
+  }, [nearCoords, allBranches]);
 
   // Filtered branches when search query is typed
   const filteredBranches = useMemo(() => {
@@ -254,8 +288,60 @@ function formatBranchMapQuery(branch: {
     if (activeStateSummary && activeStateSummary.branches.length > 0) {
       return activeStateSummary.branches[0];
     }
-    return null;
-  }, [selectedBranch, query, filteredBranches, activeStateSummary]);
+    return nearestBranches[0]?.branch ?? null;
+  }, [selectedBranch, query, filteredBranches, activeStateSummary, nearestBranches]);
+
+  const renderBranchCard = (branch: (typeof allBranches)[number], km?: number) => (
+    <div
+      className={`branch-locator-branch-card${branch.id === (selectedBranchId || activeBranch?.id) ? ' branch-locator-branch-card-active' : ''}`}
+      key={branch.id}
+      onClick={() => setSelectedBranchId(branch.id)}
+    >
+      <div className="branch-locator-branch-header">
+        <div>
+          <h3 className="branch-locator-branch-name">{branch.name}</h3>
+          <span className="branch-locator-state-tag">{branch.state}</span>
+          {km !== undefined && (
+            <span className="branch-locator-state-tag" style={{ marginLeft: '6px' }}>
+              Approx. {km < 1 ? 'under 1' : Math.round(km)} km away
+            </span>
+          )}
+        </div>
+
+      </div>
+      <p className="branch-locator-branch-address">
+        <MapPinIcon /> {branch.address}, {branch.city} - {branch.pincode}
+      </p>
+      {branch.phone && (
+        <p className="branch-locator-branch-contact">
+          📞 Phone: {branch.phone}
+        </p>
+      )}
+      {branch.mobile && (
+        <p className="branch-locator-branch-contact">
+          📱 Mobile: {branch.mobile}
+        </p>
+      )}
+      {branch.email && (
+        <p className="branch-locator-branch-contact">
+          ✉️ Email: {branch.email}
+        </p>
+      )}
+      <div className="branch-locator-branch-footer">
+        <span className="branch-locator-branch-timing">
+          <ClockIcon /> {branch.timing}
+        </span>
+        <a
+          href={branch.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="branch-locator-card-link"
+        >
+          View Details &gt;
+        </a>
+      </div>
+    </div>
+  );
 
   return (
     <section className="branch-locator-section" id="branches" ref={sectionRef}>
@@ -375,52 +461,7 @@ function formatBranchMapQuery(branch: {
                       No branches match &ldquo;{query}&rdquo;. Try searching for a state like Tamil Nadu, Maharashtra, or a city like Pune, Hyderabad, Jaipur.
                     </p>
                   ) : (
-                    filteredBranches.map((branch) => (
-                      <div
-                        className={`branch-locator-branch-card${branch.id === (selectedBranchId || activeBranch?.id) ? ' branch-locator-branch-card-active' : ''}`}
-                        key={branch.id}
-                        onClick={() => setSelectedBranchId(branch.id)}
-                      >
-                        <div className="branch-locator-branch-header">
-                          <div>
-                            <h3 className="branch-locator-branch-name">{branch.name}</h3>
-                            <span className="branch-locator-state-tag">{branch.state}</span>
-                          </div>
-
-                        </div>
-                        <p className="branch-locator-branch-address">
-                          <MapPinIcon /> {branch.address}, {branch.city} - {branch.pincode}
-                        </p>
-                        {branch.phone && (
-                          <p className="branch-locator-branch-contact">
-                            📞 Phone: {branch.phone}
-                          </p>
-                        )}
-                        {branch.mobile && (
-                          <p className="branch-locator-branch-contact">
-                            📱 Mobile: {branch.mobile}
-                          </p>
-                        )}
-                        {branch.email && (
-                          <p className="branch-locator-branch-contact">
-                            ✉️ Email: {branch.email}
-                          </p>
-                        )}
-                        <div className="branch-locator-branch-footer">
-                          <span className="branch-locator-branch-timing">
-                            <ClockIcon /> {branch.timing}
-                          </span>
-                          <a
-                            href={branch.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="branch-locator-card-link"
-                          >
-                            View Details &gt;
-                          </a>
-                        </div>
-                      </div>
-                    ))
+                    filteredBranches.map((branch) => renderBranchCard(branch))
                   )}
                 </div>
               </div>
@@ -443,58 +484,43 @@ function formatBranchMapQuery(branch: {
                 </div>
 
                 <div className="branch-locator-cards">
-                  {activeStateSummary.branches.map((branch: any) => (
-                    <div
-                      className={`branch-locator-branch-card${branch.id === (selectedBranchId || activeBranch?.id) ? ' branch-locator-branch-card-active' : ''}`}
-                      key={branch.id}
-                      onClick={() => setSelectedBranchId(branch.id)}
-                    >
-                      <div className="branch-locator-branch-header">
-                        <div>
-                          <h4 className="branch-locator-branch-name">{branch.name}</h4>
-                          <span className="branch-locator-state-tag">{branch.state}</span>
-                        </div>
-
-                      </div>
-                      <p className="branch-locator-branch-address">
-                        <MapPinIcon /> {branch.address}, {branch.city} - {branch.pincode}
-                      </p>
-                      {branch.phone && (
-                        <p className="branch-locator-branch-contact">
-                          📞 Phone: {branch.phone}
-                        </p>
-                      )}
-                      {branch.mobile && (
-                        <p className="branch-locator-branch-contact">
-                          📱 Mobile: {branch.mobile}
-                        </p>
-                      )}
-                      {branch.email && (
-                        <p className="branch-locator-branch-contact">
-                          ✉️ Email: {branch.email}
-                        </p>
-                      )}
-                      <div className="branch-locator-branch-footer">
-                        <span className="branch-locator-branch-timing">
-                          <ClockIcon /> {branch.timing}
-                        </span>
-                        <a
-                          href={branch.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="branch-locator-card-link"
-                        >
-                          View Details &gt;
-                        </a>
-                      </div>
-                    </div>
-                  ))}
+                  {activeStateSummary.branches.map((branch) => renderBranchCard(branch))}
                 </div>
               </div>
             )}
 
-            {/* CASE 3: DEFAULT STATE SUMMARY VIEW */}
-            {query.trim() === '' && !activeStateSummary && (
+            {/* CASE 3: NEAR ME */}
+            {query.trim() === '' && !activeStateSummary && nearCoords && nearestBranches.length > 0 && (
+              <div className="branch-locator-content">
+                <div className="branch-locator-state-header">
+                  <button
+                    type="button"
+                    className="branch-locator-back-btn"
+                    onClick={() => {
+                      setNearCoords(null);
+                      setSelectedBranchId(null);
+                    }}
+                  >
+                    &larr; All States
+                  </button>
+                  <h3 className="branch-locator-state-title">Nearest Branches</h3>
+                </div>
+
+                {nearCoords.accuracy > COARSE_ACCURACY_METRES && (
+                  <p className="branch-locator-branch-contact" role="status">
+                    Your device only shared an approximate location, so these may not be the closest branches. For
+                    better results, search by your city or pincode above.
+                  </p>
+                )}
+
+                <div className="branch-locator-cards">
+                  {nearestBranches.map(({ branch, km }) => renderBranchCard(branch, km))}
+                </div>
+              </div>
+            )}
+
+            {/* CASE 4: DEFAULT STATE SUMMARY VIEW */}
+            {query.trim() === '' && !activeStateSummary && nearestBranches.length === 0 && (
               <div className="branch-locator-content">
                 <div className="branch-locator-states-header">
                   <span className="branch-locator-states-subtitle">
