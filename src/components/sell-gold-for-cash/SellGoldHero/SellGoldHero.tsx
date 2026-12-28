@@ -121,6 +121,7 @@ export default function SellGoldHero({
       setErrors(prev => ({ ...prev, phone: phoneErr }));
       return;
     }
+    setErrors(prev => ({ ...prev, otp: '' }));
     await sendOtp(formData.phone, companyWebsite);
   };
 
@@ -347,7 +348,7 @@ export default function SellGoldHero({
                       aria-label="OTP"
                       className="sg-form-input sg-no-icon"
                     />
-                    {errors.otp && <span className="otp-error-msg" style={errStyle}>{errors.otp}</span>}
+                    {(errors.otp || otpErrorMessage) && <span role="alert" className="otp-error-msg" style={errStyle}>{errors.otp || otpErrorMessage}</span>}
                   </div>
                 </div>
 
@@ -460,12 +461,6 @@ export default function SellGoldHero({
                   </label>
                   {errors.consent && <span className="otp-error-msg" style={errStyle}>{errors.consent}</span>}
                 </div>
-
-                {otpErrorMessage && (
-                  <div className="otp-error-msg" role="alert" style={{ color: '#DC2626', fontSize: '0.75rem', padding: '0 0.25rem' }}>
-                    {otpErrorMessage}
-                  </div>
-                )}
 
                 <button
                   type="submit"

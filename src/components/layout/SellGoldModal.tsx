@@ -126,6 +126,7 @@ export default function SellGoldModal({ isOpen, onClose }: SellGoldModalProps) {
       setErrors(prev => ({ ...prev, phone: phoneErr }));
       return;
     }
+    setErrors(prev => ({ ...prev, otp: '' }));
     await sendOtp(formData.phone, companyWebsite);
   };
 
@@ -297,9 +298,9 @@ export default function SellGoldModal({ isOpen, onClose }: SellGoldModalProps) {
                 value={formData.otp}
                 onChange={handleChange}
               />
-              {(errors.otp || (otpState === 'error' && otpErrorMessage)) && (
-                <span className="otp-error-msg" style={{ color: '#DC2626', fontSize: '0.75rem', marginTop: '0.25rem', display: 'block' }}>
-                  {errors.otp || otpErrorMessage || 'Invalid or incorrect OTP. Please enter the correct OTP.'}
+              {(errors.otp || otpErrorMessage) && (
+                <span role="alert" className="otp-error-msg" style={{ color: '#DC2626', fontSize: '0.75rem', marginTop: '0.25rem', display: 'block' }}>
+                  {errors.otp || otpErrorMessage}
                 </span>
               )}
             </div>
@@ -383,12 +384,6 @@ export default function SellGoldModal({ isOpen, onClose }: SellGoldModalProps) {
               <span className="sg-input-helper">Enter approx weight in grams (optional)</span>
               {errors.weight && <span className="otp-error-msg" style={{ color: '#DC2626', fontSize: '0.75rem', marginTop: '0.25rem', display: 'block' }}>{errors.weight}</span>}
             </div>
-
-            {otpErrorMessage && (
-              <div className="otp-error-msg" role="alert" style={{ color: '#DC2626', fontSize: '0.75rem', marginTop: '-0.5rem', marginBottom: '0.5rem', padding: '0 0.25rem' }}>
-                {otpErrorMessage}
-              </div>
-            )}
 
             {/* Consent Checkbox */}
             <div className="sg-form-group">

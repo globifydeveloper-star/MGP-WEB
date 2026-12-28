@@ -120,6 +120,7 @@ export default function Appoinment({ data }: AppoinmentProps) {
       setErrors((prev) => ({ ...prev, mobile: phoneError }));
       return;
     }
+    setErrors(prev => ({ ...prev, otp: '' }));
     await sendOtp(formData.mobile, companyWebsite);
   };
 
@@ -310,7 +311,7 @@ export default function Appoinment({ data }: AppoinmentProps) {
                       value={otp}
                       onChange={handleOtpChange}
                     />
-                    {errors.otp && <span className="otp-error-msg" style={{color: '#DC2626', fontSize: '0.8rem', marginTop: '0.25rem', display: 'block'}}>{errors.otp}</span>}
+                    {(errors.otp || otpErrorMessage) && <span role="alert" className="otp-error-msg" style={{color: '#DC2626', fontSize: '0.8rem', marginTop: '0.25rem', display: 'block'}}>{errors.otp || otpErrorMessage}</span>}
                   </div>
                 </div>
 
@@ -403,12 +404,6 @@ export default function Appoinment({ data }: AppoinmentProps) {
                   </span>
                 </label>
                 {errors.consent && <span className="otp-error-msg" style={{color: '#DC2626', fontSize: '0.8rem', marginTop: '0.25rem', display: 'block', marginBottom: '1rem'}}>{errors.consent}</span>}
-
-                {otpErrorMessage && (
-                  <div className="otp-error-msg" role="alert" style={{ color: '#DC2626', fontSize: '0.8rem', marginTop: '-0.5rem', marginBottom: '1.25rem' }}>
-                    {otpErrorMessage}
-                  </div>
-                )}
 
                 <button
                   type="submit"
